@@ -1,17 +1,18 @@
+import {
+  isNameTaken,
+  sameName,
+} from '@shared/domain/ports/fake-repository.helpers';
 import { IngredientCategory } from '../entities/ingredient-category.entity';
 import { DuplicatedIngredientCategoryNameError } from '../errors/duplicated-ingredient-category-name.error';
 import { IngredientCategoryRepository } from './ingredient-category.repository';
-
-const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 export class InMemoryIngredientCategoryRepository implements IngredientCategoryRepository {
   private readonly ingredientCategories = new Map<string, IngredientCategory>();
 
   create(ingredientCategory: IngredientCategory): Promise<void> {
-    const nameTaken = [...this.ingredientCategories.values()].some((existing) =>
-      sameName(existing.name, ingredientCategory.name),
-    );
-    if (nameTaken) {
+    if (
+      isNameTaken(this.ingredientCategories.values(), ingredientCategory.name)
+    ) {
       return Promise.reject(new DuplicatedIngredientCategoryNameError());
     }
     this.ingredientCategories.set(ingredientCategory.id, ingredientCategory);
