@@ -9,10 +9,23 @@ export class ProductResponseDto {
   isAvailable!: boolean;
   createdAt!: Date;
   updatedAt!: Date;
+  archivedAt!: Date | null;
+  availabilityChangedAt!: Date | null;
+  availabilityChangedById!: string | null;
 
   static fromDomain(product: Product): ProductResponseDto {
     const dto = new ProductResponseDto();
-    Object.assign(dto, product.toPrimitives());
+    dto.id = product.id;
+    dto.name = product.name;
+    dto.description = product.description;
+    dto.priceCents = product.priceCents;
+    dto.categoryId = product.categoryId;
+    dto.isAvailable = product.isAvailable;
+    dto.createdAt = product.createdAt;
+    dto.updatedAt = product.updatedAt;
+    dto.archivedAt = product.archivedAt;
+    dto.availabilityChangedAt = product.availabilityChangedAt;
+    dto.availabilityChangedById = product.availabilityChangedById;
     return dto;
   }
 }
