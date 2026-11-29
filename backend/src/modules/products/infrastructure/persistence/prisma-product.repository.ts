@@ -12,13 +12,15 @@ import {
 import { ProductMapper } from './product.mapper';
 import {
   hasPrismaCode,
-  PRISMA_FOREIGN_KEY_VIOLATION,
+  isForeignKeyViolationOn,
   PRISMA_RECORD_NOT_FOUND,
   PRISMA_UNIQUE_VIOLATION,
 } from '@shared/infrastructure/prisma/prisma-error';
 import { DuplicatedProductNameError } from '../../domain/errors/duplicated-product-name.error';
 import { ProductNotFoundError } from '../../domain/errors/product-not-found.error';
 import { ProductCategoryNotFoundError } from '../../../product-categories/domain/errors/product-category-not-found.error';
+
+const PRODUCT_CATEGORY_FK = 'products_categoryId_fkey';
 
 const STATUS_WHERE = {
   active: { archivedAt: null, isAvailable: true },
@@ -43,7 +45,7 @@ export class PrismaProductRepository implements ProductRepository {
       if (hasPrismaCode(error, PRISMA_UNIQUE_VIOLATION)) {
         throw new DuplicatedProductNameError();
       }
-      if (hasPrismaCode(error, PRISMA_FOREIGN_KEY_VIOLATION)) {
+      if (isForeignKeyViolationOn(error, PRODUCT_CATEGORY_FK)) {
         throw new ProductCategoryNotFoundError(data.categoryId);
       }
       throw error;
@@ -102,7 +104,7 @@ export class PrismaProductRepository implements ProductRepository {
         throw new ProductNotFoundError(product.id);
       if (hasPrismaCode(error, PRISMA_UNIQUE_VIOLATION))
         throw new DuplicatedProductNameError();
-      if (hasPrismaCode(error, PRISMA_FOREIGN_KEY_VIOLATION)) {
+      if (isForeignKeyViolationOn(error, PRODUCT_CATEGORY_FK)) {
         throw new ProductCategoryNotFoundError(categoryId);
       }
       throw error;

@@ -97,7 +97,7 @@ export class ProductController {
   }
 
   @Roles(UserRole.ADMIN)
-  @Patch(':id/archive')
+  @Post(':id/archive')
   @HttpCode(HttpStatus.OK)
   async archive(
     @Param('id', ParseUUIDPipe) id: string,
@@ -113,7 +113,7 @@ export class ProductController {
   }
 
   @Roles(UserRole.ADMIN)
-  @Patch(':id/restore')
+  @Post(':id/restore')
   @HttpCode(HttpStatus.OK)
   async restore(
     @Param('id', ParseUUIDPipe) id: string,

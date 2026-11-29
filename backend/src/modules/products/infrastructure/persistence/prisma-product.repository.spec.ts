@@ -35,11 +35,21 @@ const buildProduct = () =>
     categoryId: 'cat-1',
   });
 
-const prismaError = (code: string) =>
+const prismaError = (code: string, meta?: Record<string, unknown>) =>
   new Prisma.PrismaClientKnownRequestError('boom', {
     code,
     clientVersion: 'test',
+    meta,
   });
+
+/** Misma forma que entrega Prisma con el adapter `pg` (ver prisma-error.ts). */
+const foreignKeyError = (constraint: string) =>
+  prismaError('P2003', {
+    driverAdapterError: { cause: { constraint: { index: constraint } } },
+  });
+
+const CATEGORY_FK = 'products_categoryId_fkey';
+const USER_FK = 'product_price_changes_changedById_fkey';
 
 describe('PrismaProductRepository', () => {
   describe('create', () => {
@@ -53,9 +63,11 @@ describe('PrismaProductRepository', () => {
       );
     });
 
-    it('traduce P2003 a ProductCategoryNotFoundError (AC-2.11)', async () => {
+    it('traduce la FK de categoría (P2003) a ProductCategoryNotFoundError (AC-2.11)', async () => {
       const repository = buildRepository({
-        product: { create: jest.fn().mockRejectedValue(prismaError('P2003')) },
+        product: {
+          create: jest.fn().mockRejectedValue(foreignKeyError(CATEGORY_FK)),
+        },
       });
 
       await expect(repository.create(buildProduct())).rejects.toThrow(
@@ -75,17 +87,39 @@ describe('PrismaProductRepository', () => {
 
   describe('update', () => {
     it.each([
-      ['P2025', ProductNotFoundError],
-      ['P2002', DuplicatedProductNameError],
-      ['P2003', ProductCategoryNotFoundError],
-    ])('traduce %s a su error de dominio', async (code, DomainError) => {
+      ['P2025', () => prismaError('P2025'), ProductNotFoundError],
+      ['P2002', () => prismaError('P2002'), DuplicatedProductNameError],
+      [
+        'P2003 de categoría',
+        () => foreignKeyError(CATEGORY_FK),
+        ProductCategoryNotFoundError,
+      ],
+    ])(
+      'traduce %s a su error de dominio',
+      async (_label, buildError, DomainError) => {
+        const repository = buildRepository({
+          product: { update: jest.fn().mockRejectedValue(buildError()) },
+        });
+
+        await expect(repository.update(buildProduct())).rejects.toThrow(
+          DomainError,
+        );
+      },
+    );
+
+    it('no confunde la FK del usuario del historial con la de categoría', async () => {
+      const error = foreignKeyError(USER_FK);
       const repository = buildRepository({
-        product: { update: jest.fn().mockRejectedValue(prismaError(code)) },
+        product: { update: jest.fn().mockResolvedValue({}) },
+        productPriceChange: { create: jest.fn().mockRejectedValue(error) },
       });
 
-      await expect(repository.update(buildProduct())).rejects.toThrow(
-        DomainError,
-      );
+      await expect(
+        repository.update(buildProduct(), {
+          oldPriceCents: 1000,
+          changedById: 'usuario-inexistente',
+        }),
+      ).rejects.toBe(error);
     });
 
     it('sin cambio de precio solo actualiza el producto', async () => {

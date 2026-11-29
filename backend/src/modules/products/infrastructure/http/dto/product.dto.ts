@@ -1,6 +1,7 @@
-import { PartialType } from '@nestjs/mapped-types';
+import { OmitType, PartialType } from '@nestjs/mapped-types';
 import { Transform } from 'class-transformer';
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -45,10 +46,19 @@ export class CreateProductDto {
 
   @IsUUID()
   categoryId!: string;
+
+  @IsOptional()
+  @IsBoolean()
+  isAvailable?: boolean;
 }
 
-/** El id viaja en la ruta (`PATCH /products/:id`), no en el body. */
-export class UpdateProductDto extends PartialType(CreateProductDto) {}
+/**
+ * El id viaja en la ruta (`PATCH /products/:id`), no en el body. La
+ * disponibilidad no se edita aquí: tiene su propio endpoint (E2.3), con otros roles.
+ */
+export class UpdateProductDto extends PartialType(
+  OmitType(CreateProductDto, ['isAvailable'] as const),
+) {}
 
 export class ListProductsQueryDto {
   @IsOptional()

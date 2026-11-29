@@ -148,6 +148,22 @@ describe('Products (e2e)', () => {
       await createProduct({ name: 'Latte', categoryId: other.id });
     });
 
+    it('crea un producto no disponible si se envía isAvailable: false', async () => {
+      const created = await createProduct({
+        name: 'Latte',
+        isAvailable: false,
+      });
+
+      expect(created.isAvailable).toBe(false);
+      const res = await http()
+        .get('/products?status=unavailable')
+        .set('Authorization', auth)
+        .expect(200);
+      expect((res.body as ProductBody[]).map((p) => p.id)).toEqual([
+        created.id,
+      ]);
+    });
+
     it('responde 404 si la categoría ya no existe (AC-2.11)', async () => {
       const res = await http()
         .post('/products')
@@ -165,7 +181,7 @@ describe('Products (e2e)', () => {
       await createProduct({ name: 'Latte' });
       const old = await createProduct({ name: 'Mocha' });
       await http()
-        .patch(`/products/${old.id}/archive`)
+        .post(`/products/${old.id}/archive`)
         .set('Authorization', auth)
         .expect(200);
 
@@ -297,6 +313,16 @@ describe('Products (e2e)', () => {
         .expect(404);
     });
 
+    it('no permite cambiar la disponibilidad desde la edición', async () => {
+      const created = await createProduct({ name: 'Latte' });
+
+      await http()
+        .patch(`/products/${created.id}`)
+        .set('Authorization', auth)
+        .send({ isAvailable: false })
+        .expect(400);
+    });
+
     it('responde 404 si el producto no existe', async () => {
       await http()
         .patch(`/products/${NIL_UUID}`)
@@ -308,7 +334,7 @@ describe('Products (e2e)', () => {
     it('responde 409 al editar un producto archivado (AC-2.12)', async () => {
       const created = await createProduct({ name: 'Latte' });
       await http()
-        .patch(`/products/${created.id}/archive`)
+        .post(`/products/${created.id}/archive`)
         .set('Authorization', auth)
         .expect(200);
 
@@ -338,13 +364,13 @@ describe('Products (e2e)', () => {
       const created = await createProduct({ name: 'Latte' });
 
       const archived = await http()
-        .patch(`/products/${created.id}/archive`)
+        .post(`/products/${created.id}/archive`)
         .set('Authorization', auth)
         .expect(200);
       expect((archived.body as ProductBody).archivedAt).not.toBeNull();
 
       const restored = await http()
-        .patch(`/products/${created.id}/restore`)
+        .post(`/products/${created.id}/restore`)
         .set('Authorization', auth)
         .expect(200);
       expect((restored.body as ProductBody).archivedAt).toBeNull();
@@ -357,11 +383,11 @@ describe('Products (e2e)', () => {
       const created = await createProduct({ name: 'Latte' });
 
       await http()
-        .patch(`/products/${created.id}/archive`)
+        .post(`/products/${created.id}/archive`)
         .set('Authorization', auth)
         .expect(200);
       await http()
-        .patch(`/products/${created.id}/archive`)
+        .post(`/products/${created.id}/archive`)
         .set('Authorization', auth)
         .expect(200);
     });
@@ -369,7 +395,7 @@ describe('Products (e2e)', () => {
     it('un archivado no bloquea el nombre: se puede crear otro igual', async () => {
       const old = await createProduct({ name: 'Latte' });
       await http()
-        .patch(`/products/${old.id}/archive`)
+        .post(`/products/${old.id}/archive`)
         .set('Authorization', auth)
         .expect(200);
 
@@ -379,24 +405,24 @@ describe('Products (e2e)', () => {
     it('responde 409 al restaurar si otro activo ya usa el nombre', async () => {
       const old = await createProduct({ name: 'Latte' });
       await http()
-        .patch(`/products/${old.id}/archive`)
+        .post(`/products/${old.id}/archive`)
         .set('Authorization', auth)
         .expect(200);
       await createProduct({ name: 'Latte' });
 
       await http()
-        .patch(`/products/${old.id}/restore`)
+        .post(`/products/${old.id}/restore`)
         .set('Authorization', auth)
         .expect(409);
     });
 
     it('responde 404 si el producto no existe', async () => {
       await http()
-        .patch(`/products/${NIL_UUID}/archive`)
+        .post(`/products/${NIL_UUID}/archive`)
         .set('Authorization', auth)
         .expect(404);
       await http()
-        .patch(`/products/${NIL_UUID}/restore`)
+        .post(`/products/${NIL_UUID}/restore`)
         .set('Authorization', auth)
         .expect(404);
     });
@@ -407,7 +433,7 @@ describe('Products (e2e)', () => {
         const created = await createProduct({ name: 'Latte' });
 
         await http()
-          .patch(`/products/${created.id}/archive`)
+          .post(`/products/${created.id}/archive`)
           .set('Authorization', authHeader(module, { role }))
           .expect(403);
       },
