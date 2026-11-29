@@ -1,3 +1,4 @@
+import { isNameTaken } from '@shared/domain/ports/fake-repository.helpers';
 import { ProductCategory } from '../entities/product-category.entity';
 import { DuplicatedProductCategoryNameError } from '../errors/duplicated-product-category-name.error';
 import { ProductCategoryHasProductsError } from '../errors/product-category-has-products.error';
@@ -6,8 +7,6 @@ import {
   ProductCategoryRepository,
   ProductCategoryWithCount,
 } from './product-category.repository';
-
-const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 /** Copia para que mutar una entidad no cambie lo "persistido" sin pasar por update(). */
 const clone = (category: ProductCategory) =>
@@ -22,14 +21,8 @@ export class InMemoryProductCategoryRepository implements ProductCategoryReposit
     this.productCounts.set(categoryId, count);
   }
 
-  private isNameTaken(name: string, exceptId?: string): boolean {
-    return [...this.productCategories.values()].some(
-      (existing) => existing.id !== exceptId && sameName(existing.name, name),
-    );
-  }
-
   create(productCategory: ProductCategory): Promise<void> {
-    if (this.isNameTaken(productCategory.name)) {
+    if (isNameTaken(this.productCategories.values(), productCategory.name)) {
       return Promise.reject(new DuplicatedProductCategoryNameError());
     }
 
@@ -44,7 +37,13 @@ export class InMemoryProductCategoryRepository implements ProductCategoryReposit
       );
     }
 
-    if (this.isNameTaken(productCategory.name, productCategory.id)) {
+    if (
+      isNameTaken(
+        this.productCategories.values(),
+        productCategory.name,
+        productCategory.id,
+      )
+    ) {
       return Promise.reject(new DuplicatedProductCategoryNameError());
     }
 

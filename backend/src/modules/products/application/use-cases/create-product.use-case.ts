@@ -8,6 +8,7 @@ export interface CreateProductCommand {
   description?: string;
   priceCents: number;
   categoryId: string;
+  isAvailable?: boolean;
 }
 
 @Injectable()
@@ -16,11 +17,11 @@ export class CreateProductUseCase {
 
   async execute(command: CreateProductCommand): Promise<Product> {
     const product = Product.create({
-      id: randomUUID(),
       ...command,
+      id: randomUUID(),
     });
 
-    await this.productRepository.save(product);
+    await this.productRepository.create(product);
 
     return product;
   }

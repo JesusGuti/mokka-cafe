@@ -12,6 +12,9 @@ export class ProductMapper {
       isAvailable: raw.isAvailable,
       createdAt: raw.createdAt,
       updatedAt: raw.updatedAt,
+      archivedAt: raw.archivedAt,
+      availabilityChangedAt: raw.availabilityChangedAt,
+      availabilityChangedById: raw.availabilityChangedById,
     });
   }
 
